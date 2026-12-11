@@ -93,7 +93,7 @@ public final class VeilRenderType {
 
     private static final class DebugLine {private static final RenderType TYPE=RenderType.create("veil_debug_line_strip",
         net.minecraft.client.renderer.rendertype.RenderSetup.builder(net.minecraft.client.renderer.RenderPipelines.DEBUG_FILLED_BOX.toBuilder()
-            .withLocation("veil:debug_line_strip").withVertexFormat(DefaultVertexFormat.POSITION_COLOR,VertexFormat.Mode.DEBUG_LINE_STRIP).build()).createRenderSetup());}
+            .withLocation(net.minecraft.resources.Identifier.fromNamespaceAndPath("veil","debug_line_strip")).withVertexFormat(DefaultVertexFormat.POSITION_COLOR,VertexFormat.Mode.DEBUG_LINE_STRIP).build()).createRenderSetup());}
     public static RenderType debugLineStrip(){return DebugLine.TYPE;}
 
     public static RenderType quasarParticle(Identifier texture, boolean additive) {

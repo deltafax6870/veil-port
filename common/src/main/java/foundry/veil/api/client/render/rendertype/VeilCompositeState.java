@@ -66,7 +66,7 @@ public final class VeilCompositeState implements VeilRenderTypeAccessor,Composit
     @Override public void veil$addShards(Collection<VeilRenderState> states){extras.addAll(states);}
     public RenderSetup nativeSetup(String name,VertexFormat format,VertexFormat.Mode mode,int size,boolean crumbling,boolean sort){
         var base=shader.pipeline();
-        var pipelineBuilder=base.toBuilder().withLocation("veil:composed/"+IDS.incrementAndGet()).withVertexFormat(format,mode)
+        var pipelineBuilder=base.toBuilder().withLocation(net.minecraft.resources.Identifier.fromNamespaceAndPath("veil","composed/"+IDS.incrementAndGet())).withVertexFormat(format,mode)
             .withCull(cull.cull).withColorTargetState(new ColorTargetState(transparency.blend,writeMask.color?ColorTargetState.WRITE_ALL:ColorTargetState.WRITE_NONE));
         pipelineBuilder.withDepthStencilState(depthTest.compare==com.mojang.blaze3d.platform.CompareOp.ALWAYS_PASS && !writeMask.depth?Optional.empty():
             Optional.of(new DepthStencilState(depthTest.compare,writeMask.depth,layering.polygonOffset?-1f:0,layering.polygonOffset?-10f:0)));
