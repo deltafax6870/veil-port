@@ -40,6 +40,7 @@ jobs:
             https://www.curseforge.com/api/v1/mods/1524200/files/8617406/download \
             --output port-26.1.2/.local-deps/imguimc-neoforge-26.1-2.0.5.jar
           echo "75d6099501c5a5c34dacb3f1e7bb65e9de3f649ea142005c7b818b5f34ecb052  port-26.1.2/.local-deps/imguimc-neoforge-26.1-2.0.5.jar" | sha256sum --check
+          unzip -jo port-26.1.2/.local-deps/imguimc-neoforge-26.1-2.0.5.jar 'META-INF/jarjar/imgui-java-binding-1.92.7.1.jar' -d port-26.1.2/.local-deps
           curl --fail --location --retry 3 \
             https://maven.blamejared.com/io/github/ocelot/glsl-processor/0.2.3/glsl-processor-0.2.3.jar \
             --output port-26.1.2/.local-deps/glsl-processor-0.2.3.jar
