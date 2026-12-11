@@ -1,6 +1,6 @@
 plugins { id 'java-library'; id 'net.neoforged.moddev' version '2.0.140' }
 group = 'foundry.veil'
-version = '4.5.2-port26.1.2'
+version = '4.5.2-port26.1.2-perf1'
 java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
 neoForge {
     version = '26.1.2.122'

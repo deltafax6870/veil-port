@@ -53,6 +53,7 @@ public final class NativeProgramRegistryChecks {
                 public boolean alive(){return live.get();}
                 public Scope open(NativeDrawContext context){
                     if(failOpen.get())throw new IllegalStateException("owned lifecycle fixture failure");
+                    if (opens.get()==0) NativeDrawContextAllocationChecks.run(context);
                     opens.incrementAndGet();glUniform4f(location,buffers==0?1:0,0,buffers==0?0:1,1);
                     return ()->{closes.incrementAndGet();ExternalProgramBinding.use(0);};
                 }
