@@ -1,0 +1,13 @@
+modLoader="javafml"
+loaderVersion="[11,12)"
+license="LGPLv3"
+[[mods]]
+modId="veil_port_checks"
+version="1"
+displayName="Veil packaged runtime verification"
+[[dependencies.veil_port_checks]]
+modId="veil"
+versionRange="[4.5.2-port26.1.2]"
+[[dependencies.veil_port_checks]]
+modId="minecraft"
+versionRange="[26.1.2]"

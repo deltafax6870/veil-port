@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "foundry.veil.mixin.debug",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "foundry.veil.VeilMixinPluginImpl",
+  "mixins": [
+    "SimpleReloadInstanceMixin"
+  ],
+  "client": [
+    "client.DebugActiveProfilerMixin",
+    "client.DebugAutoStorageIndexBufferMixin",
+    "client.DebugGlDebugMixin",
+    "client.DebugKeyboardHandlerMixin",
+    "client.DebugMainMixin",
+    "client.DebugMinecraftMixin",
+    "client.DebugTextureManagerMixin",
+    "client.profiler.GameRendererMixin",
+    "client.DebugAbstractTextureMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

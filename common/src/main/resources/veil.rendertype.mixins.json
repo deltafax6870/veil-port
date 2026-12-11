@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "foundry.veil.mixin.rendertype",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "foundry.veil.VeilMixinPluginImpl",
+  "client": [
+    "client.RenderTypeRegistryMixin",
+    "accessor.RenderTypeBufferSourceAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

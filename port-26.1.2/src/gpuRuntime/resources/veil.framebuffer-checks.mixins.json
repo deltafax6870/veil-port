@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8","package":"foundry.veil.mixin.performance","compatibilityLevel":"JAVA_25","client":["client.PerformanceRenderTargetMixin"],"injectors":{"defaultRequire":1}}

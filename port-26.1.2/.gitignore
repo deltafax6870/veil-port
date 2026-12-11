@@ -1,0 +1,5 @@
+.gradle/
+build/
+.local-deps/
+.local/
+logs/

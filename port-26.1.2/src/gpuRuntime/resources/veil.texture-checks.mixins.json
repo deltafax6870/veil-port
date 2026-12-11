@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8","package":"foundry.veil.mixin.pipeline","compatibilityLevel":"JAVA_25","client":["client.PipelineAbstractTextureMixin","client.PipelineTextureManagerMixin","accessor.PipelineNativeImageAccessor"],"injectors":{"defaultRequire":1}}

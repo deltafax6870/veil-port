@@ -1,0 +1,18 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="LGPL-3.0-only"
+[[mods]]
+modId="veil_gpu_checks"
+version="0.0.0-test"
+displayName="Disposable Veil native GPU checks"
+[[mixins]]
+config="veil.gpu.mixins.json"
+
+[[mixins]]
+config="veil.framebuffer-checks.mixins.json"
+
+[[mixins]]
+config="veil.texture-checks.mixins.json"
+
+[[mixins]]
+config="veil.program-checks.mixins.json"

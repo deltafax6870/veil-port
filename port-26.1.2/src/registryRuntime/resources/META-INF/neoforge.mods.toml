@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="LGPL-3.0-only"
+[[mods]]
+modId="veil_registry_checks"
+version="0.0.0-test"
+displayName="Disposable Veil registry checks"

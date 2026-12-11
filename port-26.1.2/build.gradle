@@ -1,0 +1,283 @@
+plugins { id 'java-library'; id 'net.neoforged.moddev' version '2.0.140' }
+group = 'foundry.veil'
+version = '4.5.2-port26.1.2'
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+neoForge {
+    version = '26.1.2.122'
+    accessTransformers.from('../neoforge/src/main/resources/META-INF/accesstransformer.cfg')
+}
+sourceSets.main.java.setSrcDirs(['../common/src/main/java', '../neoforge/src/main/java'])
+sourceSets.main.resources.setSrcDirs(['../common/src/main/resources', '../neoforge/src/main/resources'])
+repositories { mavenCentral() }
+dependencies { compileOnly fileTree(dir: '.local-deps', include: ['*.jar']) }
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.addAll(['-proc:none', '-Xmaxerrs', '10000', '-Xmaxwarns', '20'])
+}
+tasks.named('jar') {
+    archiveBaseName = 'veil-port'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    doFirst {
+        if (providers.gradleProperty('portFullCheck').isPresent() || providers.gradleProperty('portGpuCheck').isPresent() || providers.gradleProperty('portRegistryCheck').isPresent())
+            throw new GradleException('Isolated runtime fixtures cannot be packaged as the production mod.')
+    }
+    from('../LICENSE')
+    from('../LICENSES') { into 'LICENSES' }
+}
+
+def portPackagedCheck = providers.gradleProperty('portPackagedCheck').isPresent()
+def portMetadata = new Properties()
+file('../gradle.properties').withInputStream { portMetadata.load(it) }
+def portSubstitutions = portMetadata.collectEntries { key, value -> [(key.toString()): value.toString()] }
+portSubstitutions.putAll([version: project.version, neoforge_loader_version_range: '[11,12)', neoforge_version_range: '[26.1.2.122,)',
+    minecraft_version_range: '[26.1.2]', sodium_version: '0.9.2', imguimc_version: '2.0.5'])
+tasks.named('processResources') {
+    inputs.properties(portSubstitutions)
+    inputs.property('fullRuntimeFixture', providers.gradleProperty('portFullCheck').isPresent() && !portPackagedCheck)
+    eachFile { details -> if (details.file == project.file('../common/src/main/resources/META-INF/accesstransformer.cfg')) details.exclude() }
+    filesMatching('META-INF/neoforge.mods.toml') { expand(portSubstitutions) }
+    if (providers.gradleProperty('portFullCheck').isPresent() && !portPackagedCheck) doLast {
+        destinationDir.toPath().resolve('META-INF/neoforge.mods.toml').toFile().append('\n[[mods]]\nmodId="veil_port_checks"\nversion="1"\ndisplayName="Veil isolated full runtime checks"\n')
+    }
+}
+def portLibraries = [
+    [group: 'io.github.ocelot', artifact: 'glsl-processor', version: '0.2.3'],
+    [group: 'gg.moonflower', artifact: 'molang-compiler', version: '3.1.1.19']
+]
+def portJarjarMetadata = layout.buildDirectory.file('generated/port-jarjar/metadata.json')
+tasks.register('generatePortLibraryMetadata') {
+    inputs.property('libraries', portLibraries.toString())
+    outputs.file(portJarjarMetadata)
+    doLast {
+        def output = portJarjarMetadata.get().asFile
+        output.parentFile.mkdirs()
+        output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: portLibraries.collect { library ->
+            [identifier: [group: library.group, artifact: library.artifact], version: [range: '[' + library.version + ']', artifactVersion: library.version],
+             path: 'META-INF/jarjar/' + library.artifact + '-' + library.version + '.jar', isObfuscated: false]
+        }]))
+    }
+}
+tasks.named('jar') {
+    dependsOn 'generatePortLibraryMetadata'
+    from(portJarjarMetadata) { into 'META-INF/jarjar' }
+    from(portLibraries.collect { library -> file('.local-deps/' + library.artifact + '-' + library.version + '.jar') }) { into 'META-INF/jarjar' }
+    doLast {
+        new java.util.zip.ZipFile(archiveFile.get().asFile).withCloseable { packaged ->
+            if (packaged.entries().any { it.name.startsWith('portchecks/') }) throw new GradleException('Production jar contains test-fixture classes.')
+        }
+    }
+}
+
+tasks.register('compileUniformChecks', JavaCompile) {
+    source = files('../common/src/main/java/foundry/veil/port/UniformProgramScope.java',
+        '../common/src/main/java/foundry/veil/port/ProgramBlendState.java',
+        'src/portChecks/java/portchecks/ProgramBlendStateChecks.java',
+        '../common/src/main/java/foundry/veil/api/client/render/shader/uniform/UniformView.java',
+        '../common/src/main/java/foundry/veil/impl/client/render/wrapper/VanillaUniformWrapper.java',
+        'src/portChecks/java/portchecks/ScalarUniformViewChecks.java',
+        '../common/src/main/java/foundry/veil/port/GlTextureHandle.java',
+        'src/portChecks/java/portchecks/TextureHandleChecks.java',
+        '../common/src/main/java/foundry/veil/api/client/render/shader/program/ShaderBlendMode.java',
+        '../common/src/main/java/foundry/veil/api/util/EnumCodec.java',
+        'src/portChecks/java/portchecks/BlendStateChecks.java',
+        '../common/src/main/java/foundry/veil/port/PixelUnpackScope.java',
+        'src/portChecks/java/portchecks/PixelUploadChecks.java',
+        'src/portChecks/java/portchecks/UniformUploadChecks.java')
+    classpath = sourceSets.main.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('uniform-checks')
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+tasks.register('verifyUniformUploads', JavaExec) {
+    dependsOn 'compileUniformChecks'
+    classpath = files(layout.buildDirectory.dir('uniform-checks')) + sourceSets.main.compileClasspath +
+        fileTree(dir: new File(gradle.gradleUserHomeDir, 'caches/modules-2/files-2.1/org.lwjgl'), include: ['**/3.4.1/**/*natives-linux.jar'])
+    mainClass = 'portchecks.UniformUploadChecks'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
+tasks.register('compileRegistryChecks', JavaCompile) {
+    source = files('../common/src/main/java/foundry/veil/api/resource/VeilDynamicRegistry.java',
+        '../common/src/main/java/foundry/veil/api/client/render/texture/TextureTypeMetadataSection.java',
+        'src/portChecks/java/portchecks/RegistryLoadChecks.java')
+    classpath = sourceSets.main.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('registry-checks')
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+if (providers.gradleProperty('portRegistryCheck').isPresent()) {
+    sourceSets.main.java {
+        setSrcDirs(['../common/src/main/java', 'src/portChecks/java'])
+        include '**/api/resource/VeilDynamicRegistry.java', '**/api/client/render/texture/TextureTypeMetadataSection.java', 'portchecks/RegistryLoadChecks.java', 'portchecks/RegistryRuntimeMod.java'
+    }
+    sourceSets.main.resources.setSrcDirs(['src/registryRuntime/resources'])
+    neoForge {
+        mods { veil_registry_checks { sourceSet(sourceSets.main) } }
+        runs {
+            registryServer {
+                server()
+                gameDirectory = layout.projectDirectory.dir('.local/registry-runtime')
+                programArguments.add('--nogui')
+                jvmArguments.addAll(['-Xms256M', '-Xmx768M'])
+            }
+        }
+    }
+    tasks.named('runRegistryServer') {
+        doFirst {
+            def config = layout.projectDirectory.file('.local/registry-runtime/server.properties').asFile
+            def settings = new Properties()
+            config.withInputStream { settings.load(it) }
+            if (settings.getProperty('server-ip') != '127.0.0.1' || settings.getProperty('server-port') != '0')
+                throw new GradleException('Registry fixture requires loopback binding and an ephemeral port.')
+            delete layout.projectDirectory.file('.local/registry-runtime/registry-checks.passed')
+        }
+        doLast {
+            if (!layout.projectDirectory.file('.local/registry-runtime/registry-checks.passed').asFile.exists())
+                throw new GradleException('Registry component checks did not finish successfully.')
+        }
+    }
+}
+
+tasks.register('compileReloadChecks', JavaCompile) {
+    source = files('../common/src/main/java/foundry/veil/api/util/CompositeReloadListener.java',
+        '../common/src/main/java/foundry/veil/port/ReloadListeners.java',
+        'src/portChecks/java/portchecks/ReloadListenerChecks.java')
+    classpath = sourceSets.main.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('reload-checks')
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+tasks.register('verifyReloadListeners', JavaExec) {
+    dependsOn 'compileReloadChecks'
+    classpath = files(layout.buildDirectory.dir('reload-checks')) + sourceSets.main.compileClasspath
+    mainClass = 'portchecks.ReloadListenerChecks'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('compilePacketChecks', JavaCompile) {
+    source = files('../common/src/main/java/foundry/veil/port/ClientboundPackets.java',
+        'src/portChecks/java/portchecks/PacketFlowChecks.java')
+    classpath = sourceSets.main.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('packet-checks')
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+tasks.register('verifyPacketDirections', JavaExec) {
+    dependsOn 'compilePacketChecks'
+    classpath = files(layout.buildDirectory.dir('packet-checks')) + sourceSets.main.compileClasspath
+    mainClass = 'portchecks.PacketFlowChecks'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+tasks.register('compileVertexFormatChecks', JavaCompile) {
+    source = files('../common/src/main/java/foundry/veil/api/client/util/VertexFormatCodec.java',
+        '../common/src/main/java/foundry/veil/api/client/render/vertex/VeilVertexFormat.java',
+        'src/portChecks/java/portchecks/VertexFormatChecks.java')
+    classpath = sourceSets.main.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('vertex-format-checks')
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+tasks.register('verifyVertexFormats', JavaExec) {
+    dependsOn 'compileVertexFormatChecks'
+    classpath = files(layout.buildDirectory.dir('vertex-format-checks')) + sourceSets.main.compileClasspath
+    mainClass = 'portchecks.VertexFormatChecks'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+if (providers.gradleProperty('portGpuCheck').isPresent()) {
+    sourceSets.main.java {
+        setSrcDirs(['../common/src/main/java', 'src/gpuRuntime/java'])
+        include '**/port/NativeDrawStates.java', '**/port/NativeProgramBinding.java', '**/port/NativeDrawContext.java', '**/port/BorrowedGlProgram.java', '**/port/NativePipelinePrograms.java', '**/port/StencilClearScope.java', '**/port/FramebufferTargetOverride.java', '**/port/FramebufferSource.java', '**/port/ReferenceTexture.java', '**/port/ReferenceRenderTarget.java', '**/port/TextureReferenceAccess.java', '**/port/ReferencePassWrites.java', '**/port/PixelPackScope.java', '**/port/NativeTextureFormats.java', '**/port/NativeProgramDefaults.java', '**/api/client/render/shader/program/ProgramHandle.java', '**/port/ExternalProgramSelection.java', '**/port/ProgramDefaultUniforms.java', '**/port/NativeUniformState.java', '**/ext/ScalarProgramExtension.java', '**/api/client/render/shader/uniform/UniformView.java', '**/impl/client/render/wrapper/VanillaUniformWrapper.java', '**/port/UniformProgramScope.java', '**/mixin/shader/client/NativeProgramMixin.java', '**/port/NativeRenderTypeScope.java', '**/port/NativePipelineFlags.java', '**/port/NativeStencilMaskState.java', '**/api/client/render/texture/GlTextureResource.java', '**/api/client/render/texture/ArrayTexture.java', '**/api/client/render/texture/CubemapTexture.java', '**/api/client/render/texture/DynamicCubemapTexture.java', '**/api/client/render/texture/SimpleArrayTexture.java', '**/api/client/render/texture/SimpleCubemapTexture.java', '**/api/client/render/texture/VeilPreloadedTexture.java', '**/api/client/render/texture/TextureTypeMetadataSection.java', '**/ext/AbstractTextureExtension.java', '**/ext/TextureManagerExtension.java', '**/mixin/pipeline/client/PipelineAbstractTextureMixin.java', '**/mixin/pipeline/client/PipelineTextureManagerMixin.java', '**/mixin/pipeline/accessor/PipelineNativeImageAccessor.java', '**/api/util/CompositeReloadListener.java', '**/port/GlTextureHandle.java', '**/port/PixelUnpackScope.java', '**/port/ReloadListeners.java', '**/ext/PerformanceRenderTargetExtension.java', '**/mixin/performance/client/PerformanceRenderTargetMixin.java', '**/port/ExternalProgramBinding.java', '**/port/GlProgramState.java', '**/port/NativeBufferHandles.java', '**/port/NativeIndexBuffers.java', '**/port/NativeRenderTargets.java', '**/port/GlFramebufferAccess.java', '**/port/NativeLayeredMesh.java', '**/port/NativeLayeredRenderType.java', '**/mixin/gpu/**/*.java', 'portchecks/gpu/*.java'
+    }
+    sourceSets.main.resources.setSrcDirs(['src/gpuRuntime/resources'])
+    tasks.named('processResources') { from('../common/src/main/resources') { include 'veil.gpu.mixins.json' } }
+    neoForge {
+        mods { veil_gpu_checks { sourceSet(sourceSets.main) } }
+        runs {
+            gpuClient {
+                client()
+                gameDirectory = layout.projectDirectory.dir('.local/gpu-runtime')
+                jvmArguments.addAll(['-Xms256M', '-Xmx1G'])
+            }
+        }
+    }
+    tasks.named('runGpuClient') {
+        doFirst { delete layout.projectDirectory.file('.local/gpu-runtime/gpu-checks.passed') }
+        doLast {
+            if (!layout.projectDirectory.file('.local/gpu-runtime/gpu-checks.passed').asFile.exists())
+                throw new GradleException('Native GPU integration checks did not finish successfully.')
+        }
+    }
+}
+
+// Isolated full-mod verification uses the complete production source set.
+if (providers.gradleProperty('portFullCheck').isPresent()) {
+    dependencies {
+        runtimeOnly fileTree(dir: '.local-deps', include: ['imguimc-*.jar'])
+        if (!portPackagedCheck) runtimeOnly fileTree(dir: '.local-deps', include: ['glsl-processor-*.jar','molang-compiler-*.jar','imgui-java-binding-*.jar'])
+        if (portPackagedCheck) {
+            compileOnly files('build/libs/veil-port-' + project.version + '.jar')
+            runtimeOnly files('build/libs/veil-port-' + project.version + '.jar')
+        }
+        if (providers.gradleProperty('portSodiumCheck').isPresent()) runtimeOnly fileTree(dir: '.local-deps', include: ['sodium-neoforge-*.jar'])
+        if (providers.gradleProperty('portIrisCheck').isPresent()) runtimeOnly fileTree(dir: '.local-deps', include: ['iris-neoforge-*.jar'])
+    }
+    if (portPackagedCheck) {
+        sourceSets.main.java.setSrcDirs(['src/fullRuntime/java'])
+        sourceSets.main.resources.setSrcDirs(['src/fullRuntime/resources'])
+    } else sourceSets.main.java.srcDir('src/fullRuntime/java')
+    neoForge {
+        mods {
+            if (portPackagedCheck) veil_port_checks { sourceSet sourceSets.main }
+            else veil { sourceSet sourceSets.main }
+        }
+        runs {
+            portClient {
+                client()
+                gameDirectory = layout.projectDirectory.dir(portPackagedCheck ? '.local/packaged-runtime' : '.local/full-runtime')
+                jvmArguments.add('-Djava.library.path=' + layout.projectDirectory.dir('.local/native').asFile.absolutePath)
+                jvmArguments.add('-Dveil.port.shaderDump=' + layout.projectDirectory.dir('.local/full-runtime/shader-diagnostics').asFile.absolutePath)
+                if (portPackagedCheck) jvmArguments.add('-Dveil.port.packagedCheck=true')
+                if (providers.gradleProperty('portWorldCheck').isPresent()) jvmArguments.add('-Dveil.port.worldCheck=true')
+                if (providers.gradleProperty('portPerspectiveCheck').isPresent()) jvmArguments.add('-Dveil.port.perspectiveCheck=true')
+                if (providers.gradleProperty('portIrisCheck').isPresent()) jvmArguments.add('-Dveil.port.irisCheck=true')
+                jvmArguments.addAll(['-Xms256M','-Xmx1536M'])
+            }
+        }
+    }
+    tasks.named('runPortClient') {
+        doFirst {
+            delete layout.projectDirectory.file((portPackagedCheck ? '.local/packaged-runtime' : '.local/full-runtime') + '/full-checks.passed')
+            // ModDev's development classpath does not unpack nested native artifacts.
+            // Use the matching native binary bundled in the installed ImGui mod.
+            def modFile = fileTree('.local-deps').matching { include 'imguimc-*.jar' }.singleFile
+            def nativeDir = layout.projectDirectory.dir('.local/native').asFile
+            nativeDir.mkdirs()
+            new java.util.zip.ZipFile(modFile).withCloseable { outer ->
+                def nested = outer.entries().find { it.name.endsWith('/imgui-java-natives-linux-1.92.7.1.jar') }
+                new java.util.zip.ZipInputStream(outer.getInputStream(nested)).withCloseable { nativeZip ->
+                    def entry
+                    while ((entry = nativeZip.nextEntry) != null) {
+                        if (entry.name.endsWith('/libimgui-java64.so')) new File(nativeDir, 'libimgui-java64.so').bytes = nativeZip.readAllBytes()
+                    }
+                }
+            }
+        }
+        doLast { if (!layout.projectDirectory.file((portPackagedCheck ? '.local/packaged-runtime' : '.local/full-runtime') + '/full-checks.passed').asFile.exists()) throw new GradleException('Full Veil runtime checks did not pass.') }
+    }
+}
+
+ tasks.register('compileSkeletonChecks', JavaCompile) {
+    dependsOn tasks.named('createMinecraftArtifacts')
+    source = files('../common/src/main/java/foundry/veil/api/client/necromancer/Bone.java',
+        '../common/src/main/java/foundry/veil/api/client/necromancer/Skeleton.java',
+        '../common/src/main/java/foundry/veil/port/SkeletonPoseSnapshot.java',
+        'src/portChecks/java/portchecks/SkeletonSnapshotChecks.java')
+    classpath = sourceSets.main.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('portChecks/skeleton')
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+ }
+ tasks.register('verifySkeletonSnapshots', JavaExec) {
+    dependsOn tasks.named('compileSkeletonChecks')
+    mainClass = 'portchecks.SkeletonSnapshotChecks'
+    classpath = files(tasks.named('compileSkeletonChecks').map { it.destinationDirectory }) + sourceSets.main.compileClasspath
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+ }

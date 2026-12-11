@@ -1,0 +1,40 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "foundry.veil.mixin.gpu",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "accessor.GpuDeviceAccessor",
+    "accessor.RenderPassAccessor",
+    "accessor.GlRenderPassAccessor",
+    "accessor.TextureViewStorageAccessor",
+    "accessor.RenderTypeSetupAccessor",
+    "accessor.RenderSetupAccessor",
+    "accessor.GlBufferAccessor",
+    "GlCommandEncoderMixin",
+    "GlStencilMaskMixin",
+    "StencilClearMixin",
+    "GlDeviceMixin",
+    "ProgramCompilerMixin",
+    "BorrowedProgramDrawMixin",
+    "TextureFormatMixin",
+    "TextureFormatGlMixin",
+    "TextureReadbackMixin",
+    "ReferenceTextureViewMixin",
+    "ReferenceCommandsMixin",
+    "ReferencePassMixin",
+    "TargetOverrideMixin",
+    "ProjectionUniformMixin",
+    "DynamicUniformMixin",
+    "BoundDynamicUniformMixin",
+    "LightingUniformMixin",
+    "GlobalUniformMixin",
+    "FogUniformMixin",
+    "DefaultUniformsMixin",
+    "NativeDrawScopeMixin",
+    "NativeShaderReloadMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

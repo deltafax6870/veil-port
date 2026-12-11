@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "foundry.veil.mixin.dynamicbuffer",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "foundry.veil.VeilMixinPluginImpl",
+  "client": [
+    "client.DynamicBufferLevelRendererMixin",
+    "client.NativeChunkTargetsMixin",
+    "client.NativeParticleTargetsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

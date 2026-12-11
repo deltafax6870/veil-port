@@ -1,0 +1,15 @@
+package foundry.veil.port;
+
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.opengl.GlRenderPass;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import foundry.veil.mixin.gpu.accessor.GlRenderPassAccessor;
+import java.util.Map;
+
+/** Actual native per-draw state, after batched buffer uploads have been selected. */
+public record NativeDrawContext(GlRenderPass pass) {
+    public RenderPipeline pipeline(){return ((GlRenderPassAccessor)pass).veil$getPipeline().info();}
+    public Map<String,GpuBufferSlice> uniforms(){return java.util.Collections.unmodifiableMap(((GlRenderPassAccessor)pass).veil$getUniforms());}
+    public Map<String,GlRenderPass.TextureViewAndSampler> samplers(){return java.util.Collections.unmodifiableMap(((GlRenderPassAccessor)pass).veil$getSamplers());}
+    public void withUniforms(Runnable action){boolean chunk=pipeline().getUniforms().stream().anyMatch(value->value.name().equals("ChunkSection"));NativeUniformState.withBindings(uniforms(),chunk,action);}
+}

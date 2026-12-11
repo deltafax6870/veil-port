@@ -1,0 +1,41 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea/*
+!.idea/scopes
+
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+runs
+logs
+
+# Private migration diagnostics and disposable runtimes
+.port-logs/
+**/.local/
+
+# Private build inputs, runtime data and local diagnostics
+**/.local/
+**/.local-deps/
+**/.port-logs/
+**/logs/
+**/src/generated/resources/.cache/
+**/.env
+**/.env.*
+*.pem
+*.key
+*.hprof
