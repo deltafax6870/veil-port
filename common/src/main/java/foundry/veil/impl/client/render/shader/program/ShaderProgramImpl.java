@@ -172,7 +172,19 @@ public class ShaderProgramImpl implements ShaderProgram {
         ProgramDefinition previous=this.definition;
         var prepared=new Object2ObjectArrayMap<String,ShaderTexture>();
         try {
-            if(definition!=null)for(var entry:definition.samplers().entrySet())prepared.put(entry.getKey(),ShaderTexture.create(entry.getValue()));
+            if (definition != null) {
+                for (var entry : definition.samplers().entrySet()) {
+                    var sampler = ShaderTexture.create(entry.getValue());
+                    prepared.put(entry.getKey(), sampler);
+                    // Native passes forbid texture uploads. Resolve file-backed images during reload,
+                    // while framebuffer/dynamic-buffer sources still resolve their live view at each draw.
+                    if (sampler.textureSource() instanceof foundry.veil.api.client.render.shader.texture.LocationSource location) {
+                        var id = location.location();
+                        if (!(id.getNamespace().equals("veil") && id.getPath().startsWith("dynamic_buffer")))
+                            net.minecraft.client.Minecraft.getInstance().getTextureManager().getTexture(id);
+                    }
+                }
+            }
             this.definition=definition;
             this.recompile(activeBuffers,sourceSet,compiler);
         } catch(Throwable failure) {
