@@ -1,34 +1,39 @@
-name: build
+name: Build
+
 on:
   push:
-    paths:
-      - 'common/src/main/java/**'
-      - 'fabric/src/main/java/**'
-      - 'neoforge/src/main/java/**'
-      - '**/gradle.properties'
-      - '**/settings.gradle'
-      - '**/build.gradle'
-      - '.github/workflows/build.yml'
   pull_request:
-    branches:
-      - '1.21'
-env:
-  CI: 'true'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout sources
-        uses: actions/checkout@v7
-      - name: Setup Java
-        uses: actions/setup-java@v5
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: 21
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-      - name: Make Gradle Wrapper Executable
-        run: chmod +x ./gradlew
-      - name: Execute Gradle build
-        run: ./gradlew build
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build all production variants
+        run: ./gradlew --no-daemon clean build
+      - name: Validate production mod jars
+        run: python3 .github/scripts/collect-production-jars.py
+      - name: Upload validated mod jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-mod-jars
+          path: release-artifacts/*.jar
+          if-no-files-found: error
+          retention-days: 14
