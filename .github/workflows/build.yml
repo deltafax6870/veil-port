@@ -33,6 +33,29 @@ jobs:
         run: echo "JAVA21_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+      - name: Fetch pinned public Veil compile dependencies
+        run: |
+          mkdir -p port-26.1.2/.local-deps
+          curl --fail --location --retry 3 \
+            https://www.curseforge.com/api/v1/mods/1524200/files/8617406/download \
+            --output port-26.1.2/.local-deps/imguimc-neoforge-26.1-2.0.5.jar
+          echo "75d6099501c5a5c34dacb3f1e7bb65e9de3f649ea142005c7b818b5f34ecb052  port-26.1.2/.local-deps/imguimc-neoforge-26.1-2.0.5.jar" | sha256sum --check
+          curl --fail --location --retry 3 \
+            https://maven.blamejared.com/io/github/ocelot/glsl-processor/0.2.3/glsl-processor-0.2.3.jar \
+            --output port-26.1.2/.local-deps/glsl-processor-0.2.3.jar
+          echo "f01a11101ce5b4a5230916707b13d89acf6abef6ee3ef6e92f2d788246b3507a  port-26.1.2/.local-deps/glsl-processor-0.2.3.jar" | sha256sum --check
+          curl --fail --location --retry 3 \
+            https://maven.blamejared.com/gg/moonflower/molang-compiler/3.1.1.19/molang-compiler-3.1.1.19.jar \
+            --output port-26.1.2/.local-deps/molang-compiler-3.1.1.19.jar
+          echo "08567ae5964242a7cffa93697cd63de60078d8dd375fb89ce426a390a7634100  port-26.1.2/.local-deps/molang-compiler-3.1.1.19.jar" | sha256sum --check
+          curl --fail --location --retry 3 \
+            'https://maven.caffeinemc.net/releases/net/caffeinemc/sodium-neoforge/0.9.2%2Bmc26.1.2/sodium-neoforge-0.9.2%2Bmc26.1.2.jar' \
+            --output 'port-26.1.2/.local-deps/sodium-neoforge-0.9.2+mc26.1.2.jar'
+          echo "e760fb2ad8bacd8e706f71e78e48f9d93a5c66a4d5976e4db053abebf9f08252  port-26.1.2/.local-deps/sodium-neoforge-0.9.2+mc26.1.2.jar" | sha256sum --check
+          unzip -t port-26.1.2/.local-deps/imguimc-neoforge-26.1-2.0.5.jar
+          unzip -t port-26.1.2/.local-deps/glsl-processor-0.2.3.jar
+          unzip -t port-26.1.2/.local-deps/molang-compiler-3.1.1.19.jar
+          unzip -t 'port-26.1.2/.local-deps/sodium-neoforge-0.9.2+mc26.1.2.jar'
       - name: Build native 26.1.2 production project
         working-directory: port-26.1.2
         run: ./gradlew --no-daemon clean build --console=plain
