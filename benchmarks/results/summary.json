@@ -1,0 +1,25 @@
+{
+  "title": "Veil",
+  "comparison": "Pre-optimization compatible native operation versus optimized operation; not old Minecraft versus new Minecraft",
+  "platform": "Linux",
+  "java": 25,
+  "minecraft": "26.1.2",
+  "neoforge": "See original fixture source and retained records; no cross-version timing comparison claimed",
+  "data_file": "matched-comparison.csv",
+  "raw_data_sha256": "7f6e20bb95b4b6b0749643d6a504a4023c94fd09dfe14a447fc17bb14acd2eba",
+  "metrics": [
+    {
+      "metric": "Draw binding allocation",
+      "unit": "bytes / scope",
+      "original_port": {
+        "median": 160.0432,
+        "samples": 1
+      },
+      "optimized": {
+        "median": 0.0432,
+        "samples": 1
+      }
+    }
+  ],
+  "privacy": "Only measurement values, units, sample counts, source revisions and checksums retained; no identities, paths, addresses, credentials or raw game logs."
+}

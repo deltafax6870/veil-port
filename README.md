@@ -1,5 +1,7 @@
 # Veil: Advanced Rendering for Minecraft 🖼️✨
 
+[**Optimization report, benchmark data, and plots**](optimization.md) · [Reproduction and contribution guide](CONTRIBUTING.md)
+
 [![Veil 1.21.1](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.blamejared.com%2Ffoundry%2Fveil%2Fveil-common-1.21.1%2Fmaven-metadata.xml&logo=apachemaven&logoColor=%23C71A36&label=Veil%201.21.1)](https://maven.blamejared.com/foundry/veil/veil-common-1.21.1/)
 [![Modrinth](https://img.shields.io/modrinth/v/3KUWeVhG?logo=modrinth&logoColor=%2300AF5C&label=Modrinth&link=https%253A%252F%252Fmodrinth.com%252Fmod%252Fveil)](https://modrinth.com/mod/veil)
 [![CurseForge](https://img.shields.io/curseforge/v/1517006?logo=curseforge&logoColor=%23F16436&label=Curseforge&link=https%3A%2F%2Fwww.curseforge.com%2Fminecraft%2Fmc-mods%2Fveil-lib)](https://www.curseforge.com/minecraft/mc-mods/veil-lib)
